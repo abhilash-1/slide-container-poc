@@ -2,11 +2,13 @@ Azure VM Provisioning and Docker Host Setup
 Repository:
 slide-container-poc
 GitHub owner: abhilash-1
+
 1. Purpose
 This document records the infrastructure preparation for the
 containerized GitHub Actions runner POC. The Azure VM acts as the Docker
 host. The GitHub Actions runner and application workloads run in
 containers on that host.
+
 2. Azure resources
 The following VM details were recorded during the POC:
   Item                                Recorded configuration
@@ -19,8 +21,10 @@ The following VM details were recorded during the POC:
   vCPU                                1
 
   Memory                              4 GB
-Role                                Docker host for containerized
+Role Docker host for containerized
 runners and application containers
+
+
 Confirm before presenting: The exact Azure VM resource name, region,
 VM size/SKU, disk type/size, virtual network, subnet, NSG rules, and
 public IP configuration are not recorded in this guide. Add the values
