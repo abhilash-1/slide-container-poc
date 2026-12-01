@@ -1,130 +1,117 @@
-Azure VM Provisioning and Docker Host Setup
-Repository:
-slide-container-poc
-GitHub owner: abhilash-1
+Azure VM Setup and Docker Configuration
 
-1. Purpose
-This document records the infrastructure preparation for the
-containerized GitHub Actions runner POC. The Azure VM acts as the Docker
-host. The GitHub Actions runner and application workloads run in
-containers on that host.
+In this part of the POC, I created an Azure VM and prepared it to run Docker containers. This VM acts as the host for my containerized GitHub Actions runners and application containers.
 
-2. Azure resources
-The following VM details were recorded during the POC:
-  Item                                Recorded configuration
-  Cloud provider                      Microsoft Azure
-
-  Operating system                    Ubuntu 24.04
-
-  Architecture                        ARM64
-
-  vCPU                                1
-
-  Memory                              4 GB
-Role Docker host for containerized
-runners and application containers
+1. Azure VM details
+These are the VM details recorded during the POC:
+Configuration	Details
+Cloud platform	Microsoft Azure
+Operating system	Ubuntu 24.04
+Architecture	ARM64
+vCPU	1
+Memory	4 GB
+Purpose	Host Docker containers
 
 
-Confirm before presenting: The exact Azure VM resource name, region,
-VM size/SKU, disk type/size, virtual network, subnet, NSG rules, and
-public IP configuration are not recorded in this guide. Add the values
-from the Azure Portal if you want the document to be a complete
-infrastructure inventory. The VM was deallocated when the POC work was
-paused; retained disks and networking resources may still incur charges.
-3. Create and access the VM
-Create an Ubuntu 24.04 VM in the Azure Portal. Configure SSH access and
-the required network rules. Record the final VM size and networking
-details in the table above.
+Note: I still need to confirm the exact VM size, Azure region, disk configuration and networking details from the Azure Portal before treating this as the final infrastructure inventory.
 
-Connect from a terminal:
-ssh <admin-username>@<public-ip-address>
-If using a private key:
-ssh -i <path-to-private-key> <admin-username>@<public-ip-address>
-Do not commit private keys, passwords, or connection secrets to GitHub.
-4. Update Ubuntu
-After connecting to the VM:
+2. Connecting to the VM
+After creating the VM, I connected to it over SSH.
+ssh <username>@<public-ip-address>
+If I am using a private key, the command is:
+ssh -i <path-to-private-key> <username>@<public-ip-address>
+I should replace the placeholders with the actual VM username, IP address and key path. I don't store private keys or passwords in this repository.
+
+3. Updating Ubuntu
+Once connected to the VM, I updated the package list and installed the available updates.
 sudo apt update
 sudo apt upgrade -y
-Useful host checks:
-uname -m
+A few commands I can use to check the VM configuration:
+# Check the operating system
 lsb_release -a
-free -h
-nproc
-df -h
-uname -m should report the machine architecture. For the recorded
-ARM64 VM, the expected value is typically aarch64.
-5. Install Docker
-The POC uses Docker Engine on the VM to run the runner and application
-containers.
 
-One Ubuntu package-based installation path is:
+# Check the machine architecture
+uname -m
+
+# Check available memory
+free -h
+
+# Check the number of CPU cores
+nproc
+
+# Check disk space
+df -h
+Since this VM uses ARM64 architecture, uname -m should normally return aarch64.
+
+4. Installing Docker
+I installed Docker on the Ubuntu VM because I wanted the GitHub runner and application workloads to run as containers.
+
+The package-based installation commands are:
 sudo apt update
 sudo apt install -y docker.io docker-compose-v2
+I enabled and started the Docker service:
 sudo systemctl enable --now docker
-Verify the installation:
+I verified the installation using:
 sudo docker version
 sudo docker compose version
 sudo systemctl status docker
-If Docker Compose is not available from the configured Ubuntu package
-sources, install Docker Engine and the Compose plugin using Docker's
-official Ubuntu installation instructions. Record the actual
-installation method used on this VM if it differs from the commands
-above.
-6. Allow the login user to run Docker commands
-The following commands add the current user to the Docker group:
+If the Compose package is not available in the configured Ubuntu repositories, Docker Engine and the Compose plugin can instead be installed using Docker's official Ubuntu installation instructions. The commands above should be checked against the installation method actually used on this VM.
+
+5. Running Docker without sudo
+Initially, Docker commands can be run using sudo. To allow my login user to run Docker commands without typing sudo every time, I added the user to the Docker group.
 sudo usermod -aG docker "$USER"
 newgrp docker
-Verify:
+I then verified it:
 docker ps
 docker compose version
-A new login session may be required for group membership to take effect.
-Membership in the Docker group grants powerful host-level privileges;
-only trusted users should have access.
-7. Useful Docker and Linux commands
-# List running containers
+If the group change is not reflected immediately, I can log out and log in again.
+
+Security note: Access to the Docker group provides powerful control over the host. I should only grant it to trusted users.
+
+6. Docker commands used during the POC
+These are some of the commands I use regularly to check containers, images and resource utilization.
+Check running containers
 sudo docker ps
-
-# List all containers, including stopped containers
+Shows the containers that are currently running, including their names, images, status and port mappings.
+Check all containers
 sudo docker ps -a
-
-# Show a one-time resource usage snapshot
-sudo docker stats --no-stream
-
-# Show live resource usage
+Shows running as well as stopped containers.
+Check container resource utilization
 sudo docker stats
+Displays live CPU, memory, network and block I/O statistics for running containers.
 
-# List local images
+For a one-time snapshot:
+sudo docker stats --no-stream
+Check locally available Docker images
 sudo docker images
-
-# Follow a container's logs
+Displays the images available on the VM.
+Check container logs
 sudo docker logs -f <container-name>
-
-# Inspect a container
-sudo docker inspect <container-name>
-
-# Show Compose services and their state
+Displays the container logs and continues following new log entries.
+Check Docker Compose services
 sudo docker compose ps
-
-# Show disk usage used by Docker
+Displays the status of services managed by the current Compose project.
+Check Docker disk usage
 sudo docker system df
-8. VM lifecycle and cost notes
-Deallocating the VM stops its compute billing, but retained resources
-such as managed disks and certain networking resources may continue to
-incur charges. The POC also involved removing or disassociating a public
-IP to reduce ongoing cost. To reconnect later, a public IP may need to
-be re-created or re-associated and the required network rules checked.
+Displays Docker's disk usage.
+7. VM shutdown and public IP considerations
+During the POC, I also checked how to reduce Azure costs when I was not actively using the VM.
 
-Before deleting resources, verify which disks, IP addresses, and other
-resources you intend to retain.
-9. Values to complete before the demo
-- Azure subscription/resource group:
-- VM name:
-- Azure region:
-- VM size/SKU:
-- OS disk size and type:
-- Virtual network/subnet:
-- NSG inbound SSH rule:
-- Current public IP status:
-Keep this inventory factual and do not publish sensitive subscription
-identifiers or private network details unless the repository is private
-and sharing is approved.
+Deallocating the VM stops its compute billing, but some attached resources, such as managed disks and certain networking resources, can continue to incur charges.
+
+I also removed or disassociated the public IP to avoid unnecessary costs. If I need to connect to the VM again, I can create or associate a public IP and verify the network security rules.
+
+Before deleting any Azure resource, I should check whether I still need it.
+
+8. Things to verify in Azure before the demo
+Item	Value to confirm
+Resource group	Add actual resource group
+VM name	Add actual VM name
+Region	Add Azure region
+VM size	Confirm from Azure Portal
+OS disk	Confirm size and type
+Virtual network/subnet	Confirm actual names
+Public IP	Confirm current status
+
+
+This completes the VM preparation. The next document covers how I created the containerized GitHub Actions runner, registered it with GitHub and used it for application build and de
